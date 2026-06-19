@@ -1,0 +1,7 @@
+# Scripts shell DEVEM usar LF mesmo no Windows, senão o container falha
+# com "bad interpreter: /usr/bin/env bash^M".
+*.sh text eol=lf
+entrypoint.sh text eol=lf
+
+# Normaliza finais de linha por padrão.
+* text=auto

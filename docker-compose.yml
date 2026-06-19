@@ -1,0 +1,108 @@
+# =============================================================================
+# PONTO-FACIAL — Lado central (banco + fila + API + frontend)
+#
+# Este compose sobe a infraestrutura que, em produção, fica na NUVEM (ou num
+# servidor central da empresa). O SERVIDOR LOCAL (captura + reconhecimento)
+# tem seu próprio compose em servidor-local/docker-compose.yml.
+#
+# Em DEV (Windows 11):
+#   - Suba este arquivo:  docker compose up -d
+#   - Rode o servidor-local NATIVAMENTE (Python), porque o acesso à webcam
+#     de dentro do Docker no Windows é problemático. Veja o README.
+#
+# Comandos úteis:
+#   docker compose up -d --build      # sobe tudo
+#   docker compose logs -f api        # logs da API
+#   docker compose down               # derruba (mantém volumes)
+#   docker compose down -v            # derruba e APAGA o banco
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — banco principal (funcionários, registros, auditoria)
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: ${TZ}
+    ports:
+      - "5432:5432"          # exposto em dev para inspeção (DBeaver, psql)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # Redis — fila de frames do servidor local
+  # Em produção fica JUNTO da câmera (on-premises). Aqui está no central só
+  # para simplificar o ambiente de DEV.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # API — FastAPI (auth JWT, endpoints, auditoria)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro da rede do compose, o host do banco é "db", não "localhost".
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      REDIS_HOST: redis
+    ports:
+      - "${API_PORT}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Em dev, monta o código para hot-reload (uvicorn --reload).
+    volumes:
+      - ./api:/app
+    command: >
+      uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+  # ---------------------------------------------------------------------------
+  # Frontend — Next.js (painel do RH)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # O browser do RH acessa a API pela URL pública (não pelo nome do serviço).
+      NEXT_PUBLIC_API_BASE_URL: ${API_BASE_URL}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules     # preserva node_modules do container
+
+volumes:
+  pgdata:
+  redisdata:

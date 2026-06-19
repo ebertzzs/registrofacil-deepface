@@ -1,0 +1,45 @@
+# Segredos
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# DeepFace baixa os pesos dos modelos aqui (~100MB+). Não versionar.
+.deepface/
+*.h5
+*.weights
+
+# Pesos do YOLOX (detecção de objetos) — baixados via deteccao.baixar_modelo.
+servidor-local/modelos/
+*.onnx
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# Banco / dumps
+*.sqlite
+*.dump
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# NUNCA versionar imagens capturadas (LGPD) — diretório de quarentena, se existir
+servidor-local/capturas_tmp/
+
+# Outbox durável do servidor local (fila de reenvio)
+# arquivos WAL/SHM do SQLite
+servidor-local/outbox.db
+servidor-local/outbox.db-*

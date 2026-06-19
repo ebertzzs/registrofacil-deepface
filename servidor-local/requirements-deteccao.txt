@@ -1,0 +1,20 @@
+# Módulo de detecção de objetos em movimento (independente do ponto facial).
+# Tudo com licença permissiva (Apache-2.0 / MIT) — sem AGPL.
+#
+#   pip install -r requirements-deteccao.txt
+#   python -m deteccao.baixar_modelo        # baixa o peso YOLOX (Apache-2.0)
+
+onnxruntime==1.20.1          # inferência YOLOX em CPU (MIT) — sem PyTorch
+supervision==0.25.1          # ByteTrack / Detections / anotações (MIT)
+
+# Descrição de objetos desconhecidos por IA (VLM Florence-2, Microsoft, MIT).
+# Instale o torch CPU pelo índice oficial p/ não baixar wheels de CUDA:
+#   pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+torch==2.4.1                 # backend do Florence-2 (CPU)
+transformers==4.44.2         # carrega/roda o Florence-2 (trust_remote_code)
+timm==1.0.11                 # visão (backbone) exigido pelo Florence-2
+einops==0.8.0                # idem
+
+# Já presentes no requirements.txt principal, repetidos p/ instalar standalone:
+opencv-python==4.10.0.84
+numpy==1.26.4

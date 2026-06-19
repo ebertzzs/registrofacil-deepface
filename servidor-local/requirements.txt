@@ -1,0 +1,16 @@
+# --- Captura (módulo 4) ---
+opencv-python==4.10.0.84      # captura RTSP/webcam. Em servidor headless,
+                              # troque por opencv-python-headless.
+numpy==1.26.4
+redis==5.2.1                  # fila/stream de frames
+
+# --- Config ---
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# --- Reconhecimento (módulo 5) ---
+deepface==0.0.93
+tf-keras==2.18.0
+
+# --- Envio de registros à API (módulo 6) ---
+httpx==0.28.1

@@ -1,0 +1,23 @@
+# Override para o nó trade-server (lotado de outros serviços).
+# Remapeia as portas para faixas LIVRES e liga só em 127.0.0.1 — a exposição
+# para fora é feita pelo `tailscale serve` (HTTP sobre o tailnet).
+#
+# Usa a tag !override para SUBSTITUIR a lista de ports do compose base
+# (senão o Compose concatena e reabre as portas conflitantes 8000/6379/...).
+
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:15432:5432"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:16379:6379"
+
+  api:
+    ports: !override
+      - "127.0.0.1:18080:8000"
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:13000:3000"

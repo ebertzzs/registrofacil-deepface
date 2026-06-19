@@ -1,0 +1,52 @@
+# =============================================================================
+# PONTO-FACIAL — Servidor LOCAL (roda na empresa, mesma rede da câmera)
+#
+# Sobe na máquina física que fica junto da câmera IP. Em PRODUÇÃO (Linux),
+# este compose roda os dois processos do lado local:
+#   - captura : lê o RTSP e empilha frames no Redis
+#   - worker  : consome frames, reconhece com DeepFace e envia à API
+#
+# Em DEV (Windows + webcam), NÃO use este compose: rode captura/worker
+# nativamente em Python (ver README), pois passar a webcam para o Docker no
+# Windows não funciona de forma confiável.
+#
+#   docker compose -f servidor-local/docker-compose.yml up -d --build
+# =============================================================================
+
+services:
+  # Redis local: desacopla a captura (rápida) do reconhecimento (lento).
+  # Se o worker cair, os frames recentes ficam na fila sem travar o stream.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    # Sem persistência: frames são efêmeros. LRU descarta os mais antigos se encher.
+
+  captura:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      REDIS_HOST: redis
+    depends_on:
+      - redis
+    # Em Linux, para usar webcam USB local descomente:
+    # devices:
+    #   - "/dev/video0:/dev/video0"
+    command: python -m captura.rtsp
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      REDIS_HOST: redis
+    depends_on:
+      - redis
+    # O worker baixa os encodings da API; precisa alcançá-la.
+    # Ajuste API_BASE_URL no .env para o endereço real do servidor central.
+    command: python -m fila.worker

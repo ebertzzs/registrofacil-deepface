@@ -1,0 +1,12 @@
+# Dependências PESADAS de reconhecimento facial, usadas APENAS pelo endpoint
+# de cadastro de foto (POST /funcionarios/{id}/foto), que gera o encoding.
+#
+# Mantidas separadas do requirements.txt para não inflar a imagem da API
+# (tensorflow ~ centenas de MB). Instale quando precisar do enrollment:
+#
+#   pip install -r requirements-face.txt
+#
+# Em produção, considere extrair o enrollment para um microserviço próprio.
+deepface==0.0.93
+opencv-python-headless==4.10.0.84
+tf-keras==2.18.0
